@@ -18,7 +18,9 @@ dos artigos que a sustentam.
 
 ## Instalação
 
-Requisitos: Python 3.12 e [uv](https://docs.astral.sh/uv/). Os comandos são para macOS e Linux.
+Requisitos: Python 3.12 e [uv](https://docs.astral.sh/uv/). O uv baixa o Python se faltar.
+
+### macOS e Linux
 
 ```bash
 git clone https://github.com/antoniosdn/mcp-totvs-central.git
@@ -27,15 +29,43 @@ uv venv -p 3.12 .venv
 uv pip install -p .venv/bin/python -r requirements.txt
 ```
 
-### Claude Code
-
-Dentro da pasta do projeto:
+Para registrar no Claude Code, ainda dentro da pasta:
 
 ```bash
 claude mcp add -s user totvs-central -- "$PWD/.venv/bin/python" "$PWD/server.py"
 ```
 
-Confira com `claude mcp list`.
+### Windows
+
+> Passos ainda não testados no Windows. Se algo falhar, abra uma
+> [issue](https://github.com/antoniosdn/mcp-totvs-central/issues).
+
+No PowerShell, instale o Git e o uv; depois, feche e abra o PowerShell de novo:
+
+```powershell
+winget install Git.Git
+winget install astral-sh.uv
+```
+
+Baixe e prepare o projeto:
+
+```powershell
+git clone https://github.com/antoniosdn/mcp-totvs-central.git
+cd mcp-totvs-central
+uv venv -p 3.12 .venv
+uv pip install -p .venv\Scripts\python.exe -r requirements.txt
+```
+
+Registre no Claude Code, ainda dentro da pasta:
+
+```powershell
+claude mcp add -s user totvs-central -- "$PWD\.venv\Scripts\python.exe" "$PWD\server.py"
+```
+
+### Conferir
+
+`claude mcp list` deve mostrar o `totvs-central` conectado. Abra uma sessão nova para usar. Não
+mova nem apague a pasta depois: o registro aponta para ela.
 
 ### Outros clientes MCP
 
@@ -51,6 +81,9 @@ Use os caminhos completos na configuração do cliente:
   }
 }
 ```
+
+No Windows, o Python fica em `.venv\\Scripts\\python.exe`, e as barras do caminho vão duplicadas:
+`"C:\\caminho\\mcp-totvs-central\\.venv\\Scripts\\python.exe"`.
 
 ## Como usar
 
@@ -147,6 +180,8 @@ Rodam sem internet:
 ```bash
 .venv/bin/python -m unittest discover -s tests
 ```
+
+No Windows, use `.venv\Scripts\python.exe` no lugar de `.venv/bin/python`.
 
 ## Licença
 
