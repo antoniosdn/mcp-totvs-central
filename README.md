@@ -149,3 +149,7 @@ Rodam sem internet:
 ```bash
 .venv/bin/python -m unittest discover -s tests
 ```
+
+## Licença
+
+[MIT](LICENSE). Vale para o código deste projeto; os artigos consultados pertencem à TOTVS.
