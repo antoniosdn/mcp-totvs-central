@@ -67,6 +67,31 @@ class Testes(unittest.TestCase):
         self.assertIn("lista_para_usuario", d["como_responder"])
         self.assertIn("lista_para_usuario", s.mcp.instructions)
 
+    def _busca(self, texto, *arts):
+        with mock.patch.object(s, "_get", return_value={"count": len(arts), "results": list(arts)}):
+            return [a["id"] for a in json.loads(s.buscar_artigos(texto, "SIGAFIN"))["artigos"]]
+
+    def test_mantem_artigo_sem_codigo_que_casa_com_o_resto(self):
+        a = art(1, "Modos de inclusão de PA")
+        b = art(2, "FINA050 - Help X")
+        c = art(3, "Inclusão de cheque")
+        self.assertEqual(set(self._busca("FINA050 inclusão PA", a, b, c)), {1, 2})
+        # Só o código, ou código e uma palavra: continua exigindo o código.
+        self.assertEqual(self._busca("FINA050", a, b), [2])
+        self.assertEqual(self._busca("FINA050 inclusão", a, b), [2])
+
+    def test_sigla_curta_pesa_como_palavra_inteira(self):
+        self.assertEqual(self._busca("título PA", art(1, "Título parcelado"), art(2, "Título PA")), [2, 1])
+
+    def test_variacoes_da_palavra(self):
+        for grupo in ("incluir inclusao inclusoes incluido incluindo", "excluir exclusao excluido",
+                      "baixar baixa baixas", "gerar geracao", "devolver devolucao devolvido",
+                      "bloqueio bloqueado bloquear", "compensar compensacao", "emitir emissao",
+                      "pagar pagamento pagamentos", "titulo titulos"):
+            self.assertEqual(len({s._radical(p) for p in grupo.split()}), 1, grupo)
+        self.assertNotEqual(s._radical("compensar"), s._radical("competencia"))
+        self.assertEqual(self._busca("incluir PA", art(1, "Excluir PA"), art(2, "Inclusão de PA")), [2, 1])
+
     def test_falha_de_rede_vira_erro(self):
         with mock.patch.object(s, "_get", side_effect=s.CentralErro("fora do ar")):
             self.assertEqual(json.loads(s.buscar_artigos("x", "SIGAFIN"))["erro"], "fora do ar")

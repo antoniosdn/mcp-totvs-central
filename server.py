@@ -21,6 +21,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -312,6 +313,31 @@ _SENSIVEL = re.compile(
 _CODIGO = re.compile(r"\b(?:MV_\w+|[A-Z]{3,7}\d{2,4}[A-Z]?|[A-Z]\w{1,2}_\w+)\b")
 
 
+# Palavras que não ajudam a escolher o artigo.
+_VAZIAS = set("a o as os e de da do das dos em no na nos nas um uma ao aos por para com sem que "
+              "se ou como qual quais quando pelo pela sobre".split())
+# Do mais longo para o mais curto: "inclusao", "incluir" e "incluido" viram "inclu".
+_SUFIXOS = sorted(
+    "amentos amento imentos imento acoes acao icoes icao ucoes ucao ssoes ssao soes sao coes cao "
+    "eados eado eadas eada ear eios eio ados ado adas ada idos ido idas ida ando endo indo "
+    "tir ver vido vida ar er ir es as os a o e s".split(), key=len, reverse=True)
+
+
+@lru_cache(maxsize=50000)
+def _radical(palavra: str) -> str:
+    """Aproxima variações da mesma palavra. Sigla e código (até 3 letras, dígito, _) não mudam."""
+    if len(palavra) <= 3 or not palavra.isalpha():
+        return palavra
+    for fim in _SUFIXOS:
+        if palavra.endswith(fim) and len(palavra) - len(fim) >= 3:
+            return palavra[:-len(fim)]
+    return palavra
+
+
+def _radicais(s: str) -> set:
+    return {_radical(p) for p in _norm(s).split() if p not in _VAZIAS and len(p) > 1}
+
+
 def _linha_lista(item: dict) -> str:
     """Item em markdown, sem o prefixo de linha/segmento que se repete em todo título."""
     titulo = re.sub(
@@ -373,8 +399,7 @@ def buscar_artigos(texto: str, modulo: str = "", limite: int = 10) -> str:
         return _json({"erro": str(e)})
 
     codigos = _CODIGO.findall(texto.upper())
-    # Demais palavras, pelo radical: "bloqueio" casa com "bloqueado".
-    palavras = [p[:6] for p in _norm(_CODIGO.sub(" ", texto.upper())).split() if len(p) > 3]
+    palavras = _radicais(_CODIGO.sub(" ", texto.upper()))
     vistos, itens = {}, []
     for pos, a in enumerate(d.get("results", [])):
         if a.get("section_id") not in permitidas or a.get("draft"):
@@ -386,11 +411,14 @@ def buscar_artigos(texto: str, modulo: str = "", limite: int = 10) -> str:
         corpo, imagens, _ = _html_para_texto(a.get("body"))
         titulo = a["title"].upper()
         no_corpo = corpo.upper()
-        t_norm, c_norm = _norm(titulo), _norm(corpo)
+        no_titulo = palavras & _radicais(titulo)
+        faltam = palavras - no_titulo - _radicais(corpo)
         # Citado no título vem antes do citado só no corpo, e este antes de nenhum.
         cita = not codigos or any(c in titulo or c in no_corpo for c in codigos)
+        # Sem o código, só fica quem casa bem com o resto: tudo no artigo e metade no título.
+        cita = cita or (len(palavras) >= 2 and not faltam and 2 * len(no_titulo) >= len(palavras))
         peso = sum(0 if c in titulo else 1 if c in no_corpo else 2 for c in codigos)
-        peso += sum(0 if p in t_norm else 1 if p in c_norm else 2 for p in palavras)
+        peso += len(palavras) - len(no_titulo) + len(faltam)
         item = {
             "id": a["id"],
             "titulo": a["title"].strip(),
@@ -403,7 +431,7 @@ def buscar_artigos(texto: str, modulo: str = "", limite: int = 10) -> str:
         vistos[chave] = item
         itens.append((peso, pos, item, cita))
     itens.sort(key=lambda x: x[:2])
-    # A busca da Central é aproximada: devolve artigo que nem cita o código pedido.
+    # A busca da Central é aproximada: devolve artigo que nem trata do que foi pedido.
     citam = [i for i in itens if i[3]]
     sem_codigo = bool(itens) and not citam
     itens = citam or itens

@@ -119,11 +119,9 @@ assunto e a contagem do resto. É orientação; o MCP não consegue obrigar o ag
 - **Versão:** a data de edição pode ser só da migração da Central. Vale a versão citada no texto.
 - **Imagens e vídeos** não são transcritos. O artigo avisa e traz o link.
 - **TDN** não entra: bloqueia leitura automática.
-- **Busca aproximada:** é a da própria Central. Poucas palavras funcionam melhor que uma frase.
-  Defeitos conhecidos:
-  - com o código de uma rotina no texto, artigos que não citam o código saem da lista;
-  - siglas curtas, como PA e NF, não pesam na ordem;
-  - variações como "incluir" e "inclusão" não são aproximadas.
+- **Busca aproximada:** é a da própria Central; o servidor só reordena e filtra o que ela
+  devolve. Poucas palavras funcionam melhor que uma frase. Se o artigo esperado não aparecer,
+  aumente o `limite` ou tire o código da rotina do texto.
 
 ## Privacidade
 
