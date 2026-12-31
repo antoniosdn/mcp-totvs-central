@@ -347,6 +347,17 @@ def _linhas() -> dict:
             "areas": {a: sorted(n) for a, n in sorted(areas.items())}}
 
 
+def _filtro(linha: str, modulo: str) -> tuple[str, str, str]:
+    """(linha, modulo, aviso). Nome de linha informado como módulo ("fluig") vira a linha."""
+    modulo = (modulo or "").strip()
+    como_linha = _linha_efetiva(modulo) if modulo else ""
+    if como_linha and _norm(como_linha) in {_norm(n) for n in _linhas()["linhas"]}:
+        pedida = _linha_efetiva(linha) if (linha or "").strip() else como_linha
+        if _norm(pedida) in ("", _norm(como_linha)):
+            return como_linha, "", f"{modulo} e uma linha, nao um modulo: usado linha={como_linha}"
+    return _linha_efetiva(linha, modulo), modulo, ""
+
+
 def _nao_achado(modulo: str, linha: str) -> dict:
     """Erro de filtro com as opções válidas."""
     if linha and not _secoes_da_linha(linha):
@@ -439,9 +450,9 @@ def buscar_artigos(texto: str, modulo: str = "", limite: int = 10, linha: str = 
     limite = max(1, min(int(limite), 30))
     try:
         secoes = _carregar_secoes()
-        linha = _linha_efetiva(linha, modulo)
+        linha, modulo, troca = _filtro(linha, modulo)
         params = {"query": texto, "locale": "pt-br", "per_page": 100}
-        permitidas = (_secoes_do_modulo(modulo, linha or "todas") if modulo.strip()
+        permitidas = (_secoes_do_modulo(modulo, linha or "todas") if modulo
                       else _secoes_da_linha(linha))
         if not permitidas:
             return _json(_nao_achado(modulo, linha))
@@ -517,7 +528,12 @@ def buscar_artigos(texto: str, modulo: str = "", limite: int = 10, linha: str = 
         saida["aviso"] = f"nenhum artigo cita {', '.join(codigos)}; estes sao so aproximados"
     if not itens:
         saida["aviso"] = ("nenhum artigo encontrado" + (f" na linha {linha}" if linha else "")
-                          + "; tente menos palavras, outro modulo ou outra linha")
+                          + (f" no modulo {modulo}" if modulo else "") + "; tente menos palavras"
+                          + (", outro modulo ou so a linha" if modulo else "")
+                          + (" ou outra linha" if linha else
+                             "; informe o produto em linha (Protheus, RM, Fluig...)"))
+    if troca:
+        saida["aviso"] = "; ".join(filter(None, (troca, saida.get("aviso"))))
     return _json(saida)
 
 
@@ -570,8 +586,8 @@ def listar_secoes(modulo: str = "", linha: str = "") -> str:
     modulo em buscar_artigos (ex.: "Financeiro - Contas a Pagar").
     """
     try:
-        linha = _linha_efetiva(linha, modulo)
-        if not modulo.strip():
+        linha, modulo, _ = _filtro(linha, modulo)
+        if not modulo:
             if not linha:
                 return _json(_linhas())
             modulos = _modulos(linha)

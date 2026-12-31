@@ -72,6 +72,26 @@ class Testes(unittest.TestCase):
         self.assertEqual(g.call_count, 2)
         self.assertEqual(([a["id"] for a in d["artigos"]], d["total_na_central"]), ([1, 151], 2))
 
+    def test_linha_passada_como_modulo(self):
+        # Como na Central: há uma seção "fluig" em outra área e a linha citada em outra seção.
+        s._secoes = {**SEC,
+            10: {"nome": "fluig", "pai": None, "area": "Ciclo de Vida", "caminho": ["fluig"]},
+            11: {"nome": "Linha Fluig", "pai": None, "area": "TOTVS Cloud", "caminho": ["Linha Fluig"]}}
+        r = {"count": 1, "results": [art(1, "Processo", sec=7)]}
+        with mock.patch.object(s, "_get", return_value=r) as g:
+            for linha in ("", "Fluig", "todas"):
+                d = json.loads(s.buscar_artigos("processo", "fluig", linha=linha))
+                self.assertEqual((d["linha"], d["modulo"], d["exibidos"]), ("fluig", None, 1))
+                self.assertIn("usado linha=fluig", d["aviso"])
+                self.assertEqual(g.call_args.kwargs["section"], "7,10,11")
+            # Módulo de verdade não muda, e a busca vazia sugere a linha.
+            d = json.loads(s.buscar_artigos("processo", "Financeiro"))
+            self.assertEqual((d["linha"], d["modulo"]), ("todas", "Financeiro"))
+            self.assertIn("informe o produto em linha", d["aviso"])
+        self.assertEqual(s._filtro("RM", "fluig")[:2], ("RM", "fluig"))  # linha explícita vence
+        self.assertEqual(s._filtro("", "SIGAFIN"), ("Protheus", "SIGAFIN", ""))
+        self.assertIn("modulos", json.loads(s.listar_secoes("fluig")))
+
     def test_lista_linhas(self):
         d = json.loads(s.listar_secoes())
         self.assertEqual(d["linhas"], ["Datasul", "Protheus", "RM"])
