@@ -2,8 +2,8 @@
 
 Servidor [MCP](https://modelcontextprotocol.io) que permite a um agente de IA (Claude Code,
 Claude Desktop e outros) consultar os artigos públicos da
-[Central de Atendimento TOTVS](https://centraldeatendimento.totvs.com), só da linha
-**Protheus**.
+[Central de Atendimento TOTVS](https://centraldeatendimento.totvs.com), de qualquer linha
+de produto: **Protheus, RM, Datasul, Fluig, Winthor** e as demais.
 
 Serve para tirar dúvida de processo, entender um help, conferir um parâmetro ou levantar
 cenários antes de montar uma suíte de testes. O agente responde com a solução e com os links
@@ -11,7 +11,7 @@ dos artigos que a sustentam.
 
 - **Ao vivo:** consulta a API pública de Help Center da Central; não copia a base.
 - **Sem login:** não pede usuário, senha nem token.
-- **Só leitura:** não altera nada na Central nem no Protheus.
+- **Só leitura:** não altera nada na Central nem no seu ERP.
 
 > Projeto independente, sem vínculo com a TOTVS. Os artigos pertencem à TOTVS e não são
 > distribuídos aqui.
@@ -92,6 +92,7 @@ Pergunte normalmente e cite a Central. Por exemplo:
 - "Consulte a Central: como faço a inclusão de um título PA no financeiro?"
 - "O que causa o help NOTPAMOV na baixa a pagar?"
 - "Me explica o Novo Fluxo de Compras, de forma curta."
+- "Na linha RM, como parametrizo o boleto?"
 - "Levante na Central os bloqueios do MATA103 para eu montar os testes."
 
 ### Ferramentas
@@ -100,12 +101,17 @@ O agente escolhe sozinho qual usar:
 
 | Ferramenta | Para que serve |
 |---|---|
-| `buscar_artigos(texto, modulo, limite)` | Acha artigos por rotina, parâmetro, help ou processo |
+| `buscar_artigos(texto, modulo, limite, linha)` | Acha artigos por rotina, parâmetro, help ou processo |
 | `ler_artigo(id)` | Traz o texto do artigo, com ambiente, versões citadas e link |
-| `listar_secoes(modulo)` | Lista os assuntos de um módulo; sem módulo, lista os módulos |
+| `listar_secoes(modulo, linha)` | Lista os assuntos de um módulo; só com a linha, lista os módulos; sem nada, lista as linhas |
+
+`linha` é o produto: `Protheus`, `RM`, `Datasul`, `Fluig`, `Winthor`, `Logix`, `Consinco` etc. Sem
+ela, a busca traz todas as linhas, a não ser que haja uma padrão (veja
+[Configuração](#configuração)); `todas` ignora a padrão.
 
 `modulo` aceita o código (`SIGACOM`, `SIGAFIN`) ou o nome de uma seção
-(`Financeiro - Contas a Pagar`). Informar o módulo melhora bastante a busca.
+(`Financeiro - Contas a Pagar`). Informar o módulo melhora bastante a busca. Um
+código SIGA já define a linha Protheus.
 
 ## Exemplo real
 
@@ -169,6 +175,7 @@ Variáveis de ambiente, todas opcionais:
 |---|---|---|
 | `TOTVS_CENTRAL_BASE` | Endereço da API | `https://centraldeatendimento.totvs.com/api/v2/help_center` |
 | `TOTVS_CENTRAL_CACHE` | Cache da lista de seções | `~/.cache/mcp-totvs-central/secoes.json` |
+| `TOTVS_CENTRAL_LINHA` | Linha usada quando a chamada não informa uma | todas |
 
 A lista de seções fica em cache por 7 dias; apague o arquivo para refazer. As respostas ficam
 em memória por 1 hora.
